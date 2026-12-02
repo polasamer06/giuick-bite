@@ -110,7 +110,6 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, role TEXT, uid INTEG
       if (db.prepare('SELECT 1 FROM restaurants WHERE username=?').get(u)) return fail(409, 'taken');
       await this.mkUser('restaurants', { username: u, name: n, name_en: ne, emoji: String(b.emoji || '🍽️').slice(0, 4) }, pw); return this.login('restaurant', u, pw);
     }
-    if (m === 'GET' && p === '/api/_stats') { const q = x => db.prepare(x).all(); return send(200, { students: q('SELECT id FROM students').length, restaurants: q('SELECT id FROM restaurants').length, orders: q('SELECT student_id s, restaurant_id r, status st, created c FROM orders'), sessions: q('SELECT role, COUNT(*) n FROM sessions GROUP BY role') }); }
     const role = p.startsWith('/api/s/') ? 'student' : p.startsWith('/api/r/') ? 'restaurant' : null;
     if (!role) return fail(404, 'nf');
     if (p.endsWith('/logout')) { const t = cookies(req)['sid_' + role]; if (t) db.prepare('DELETE FROM sessions WHERE token=?').run(t); return send(200, { ok: true }, { 'Set-Cookie': `sid_${role}=; Path=/; Max-Age=0` }); }
