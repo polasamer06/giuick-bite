@@ -202,6 +202,7 @@ CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, role TEXT, uid INTEG
       }
       if (sub === 'open' && m === 'POST') { const b = await this.body(req); db.prepare('UPDATE restaurants SET open=? WHERE id=?').run(b.open ? 1 : 0, me.id); this.menuChanged(); return send(200, { ok: true }); }
     }
+    if (m === 'GET' && p === '/api/_stats') { const q = x => db.prepare(x).all(); return send(200, { students: q('SELECT id FROM students').length, restaurants: q('SELECT id FROM restaurants').length, orders: q('SELECT student_id s, restaurant_id r, status st, created c FROM orders'), sessions: q('SELECT role, COUNT(*) n FROM sessions GROUP BY role') }); }
     return fail(404, 'nf');
   }
 }
