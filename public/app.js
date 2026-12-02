@@ -6,13 +6,13 @@ const T = {
  new:'جديد',preparing:'جاري التحضير',ready:'جاهز للاستلام',collected:'تم الاستلام',cancelled:'ملغي',
  spent:'إجمالي المصروف',week:'آخر 7 أيام',cnt:'عدد الطلبات',by:'حسب المطعم',
  board:'الطلبات',income:'الدخل',stock:'المخزون',today:'اليوم',allTime:'الإجمالي',last7:'آخر 7 أيام',top:'الأكثر مبيعاً',start:'ابدأ التحضير',markReady:'جاهز',done:'تم التسليم',open:'مفتوح',shut:'مغلق',newItem:'صنف جديد',price:'السعر',qty:'الكمية',save:'حفظ',del:'حذف',emoji:'إيموجي',code:'كود التسجيل (لو مطلوب)',student:'طالب',demo:'حساب تجريبي',noPay:'الدفع بالفيزا وإنستا باي قريباً',newOrder:'طلب جديد!',changed:'اتحدّث',orderNo:'طلب رقم',lowStock:'قليل',
- wait:'منتظر',eta:'جاهز تقريباً بعد',etaLate:'بيتأخر شوية',etaReady:'اطلبك جاهز! تعالى استلمه 🎉',s_new:'اتبعت',s_prep:'بيتحضّر',s_ready:'جاهز',s_done:'استلمت',cNew:'جديد',cPrep:'بيتحضّر',cReady:'جاهز',cartBtn:'السلة',sub_s:'اطلب قبل نهاية المحاضرة واستلم في البريك',sub_r:'استقبل الطلبات مباشرة وتابع دخلك ومخزونك'},
+ wait:'منتظر',eta:'جاهز تقريباً بعد',etaLate:'بيتأخر شوية',etaReady:'اطلبك جاهز! تعالى استلمه 🎉',exact:'أو اكتب معاد الاستلام بالظبط',needTime:'حدد معاد الاستلام الأول',lateBy:'متأخر',press:'ضغط',s_new:'اتبعت',s_prep:'بيتحضّر',s_ready:'جاهز',s_done:'استلمت',cNew:'جديد',cPrep:'بيتحضّر',cReady:'جاهز',cartBtn:'السلة',sub_s:'اطلب قبل نهاية المحاضرة واستلم في البريك',sub_r:'استقبل الطلبات مباشرة وتابع دخلك ومخزونك'},
  en:{title_s:'Order food from your lecture',title_r:'Restaurant dashboard',login:'Log in',signup:'Sign up',user:'Username',pass:'Password',name:'Name',name_en:'Name in English',rname:'Restaurant name',logout:'Log out',bad_login:'Wrong username or password',taken:'Username already taken',invalid:'Invalid data (password min 6 chars)',slow_down:'Try again in a minute',bad_code:'Wrong sign-up code',
  menu:'Restaurants',cart:'Cart',orders:'My orders',spend:'Spending',home:'Home',pickTitle:'Pick a restaurant',closed:'Closed',add:'Add',left:'left',soldout:'Sold out',egp:'EGP',total:'Total',checkout:'Place order',pay:'Payment',cash:'Cash on pickup',visa:'Visa (soon)',insta:'InstaPay (soon)',pickup:'Pickup time',asap:'ASAP',min:'In {n} min',note:'Notes (optional)',empty:'Nothing here yet',placed:'Order sent to the restaurant ✅',stockErr:'Not enough stock: ',tooLate:'Too late to cancel',cancel:'Cancel',
  new:'New',preparing:'Preparing',ready:'Ready for pickup',collected:'Collected',cancelled:'Cancelled',
  spent:'Total spent',week:'Last 7 days',cnt:'Orders',by:'By restaurant',
  board:'Orders',income:'Income',stock:'Stock',today:'Today',allTime:'All time',last7:'Last 7 days',top:'Best sellers',start:'Start preparing',markReady:'Ready',done:'Handed over',open:'Open',shut:'Closed',newItem:'New item',price:'Price',qty:'Qty',save:'Save',del:'Delete',emoji:'Emoji',code:'Sign-up code (if required)',student:'Student',demo:'Demo account',noPay:'Visa and InstaPay are coming soon',newOrder:'New order!',changed:'Updated',orderNo:'Order #',lowStock:'low',
- wait:'Waiting',eta:'Ready in about',etaLate:'Running a bit late',etaReady:'Your order is ready! Come pick it up 🎉',s_new:'Sent',s_prep:'Preparing',s_ready:'Ready',s_done:'Picked up',cNew:'New',cPrep:'Preparing',cReady:'Ready',cartBtn:'Cart',sub_s:'Order before the lecture ends, pick up at your break',sub_r:'Get orders live and track income and stock'}};
+ wait:'Waiting',eta:'Ready in about',etaLate:'Running a bit late',etaReady:'Your order is ready! Come pick it up 🎉',exact:'Or type an exact pickup time',needTime:'Pick a pickup time first',lateBy:'Late by',press:'Pressure',s_new:'Sent',s_prep:'Preparing',s_ready:'Ready',s_done:'Picked up',cNew:'New',cPrep:'Preparing',cReady:'Ready',cartBtn:'Cart',sub_s:'Order before the lecture ends, pick up at your break',sub_r:'Get orders live and track income and stock'}};
 let lang = localStorage.lang || 'ar';
 const t = (k, v) => (T[lang][k] ?? k).replace('{n}', v ?? '');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,11 +27,12 @@ async function api(path, method = 'GET', data) {
 function toast(m) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = m; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 function beep() { try { const c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.frequency.value = 880; g.gain.value = .15; o.start(); o.stop(c.currentTime + .25); } catch {} }
 function setLang(l) { lang = l; localStorage.lang = l; document.documentElement.lang = l; document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr'; render(); }
-const S = { me: null, tab: ROLE === 'student' ? 'menu' : 'board', authMode: 'login', err: '', cart: {}, rest: null, restaurants: [], menu: [], orders: [], spend: null, income: null, items: [], pay: 'cash', pickup: 'asap', note: '', edit: null };
+function toggleLang() { setLang(lang === 'ar' ? 'en' : 'ar'); }
+const S = { me: null, tab: ROLE === 'student' ? 'menu' : 'board', authMode: 'login', err: '', cart: {}, rest: null, restaurants: [], menu: [], orders: [], spend: null, income: null, items: [], pay: 'cash', pickup: 'asap', pickupTime: '', note: '', edit: null };
 
 const ticker = () => `<div class="ticker"><div>${Array(8).fill('<b>●</b>BURGERS<b>●</b>SHAWARMA<b>●</b>COFFEE<b>●</b>PIZZA<b>●</b>FRIES').join('')}</div></div>`;
 const topbar = () => `<header class="top"><img class="logo" src="/logo-mark.svg" alt="GIUick Bite"><h1>GIUick Bite</h1>
- <button class="pill" onclick="setLang(lang==='ar'?'en':'ar')">${lang === 'ar' ? 'English' : 'عربي'}</button>
+ <button class="pill" onclick="toggleLang()">${lang === 'ar' ? 'English' : 'عربي'}</button>
  ${S.me ? `<button class="pill" onclick="logout()">${t('logout')}</button>` : ''}</header>`;
 
 function authView() {
@@ -72,6 +73,7 @@ function studentView() {
       <hr style="border:0;border-top:1px solid #d3e8f5"><div class="row"><b class="grow">${t('total')}</b><b class="price">${money(cartTotal())}</b></div></div>
       <label>${t('pay')}</label><div class="opt"><button class="on">💵 ${t('cash')}</button><button disabled>💳 ${t('visa')}</button><button disabled>📱 ${t('insta')}</button></div>
       <label>${t('pickup')}</label><div class="opt">${['asap', '5', '10', '15'].map(p => `<button class="${S.pickup === p ? 'on' : ''}" onclick="S.pickup='${p}';render()">${p === 'asap' ? t('asap') : t('min', p)}</button>`).join('')}</div>
+      <label>${t('exact')}</label><input type="time" id="pickTime" class="${S.pickup === 'at' ? 'on' : ''}" value="${esc(S.pickupTime || '')}" onchange="S.pickupTime=this.value;S.pickup='at';render()" onclick="this.showPicker&&this.showPicker()">
       <label>${t('note')}</label><input value="${esc(S.note)}" oninput="S.note=this.value" maxlength="200"><br><br><button class="btn" id="placeBtn" onclick="placeOrder()">${t('checkout')}</button>`;
   } else if (S.tab === 'orders') {
     v = `<h2>${t('orders')}</h2>` + (S.orders.length ? S.orders.map(o => orderCard(o, false)).join('') : `<div class="card mut">${t('empty')}</div>`);
@@ -84,18 +86,19 @@ function studentView() {
 function orderCard(o, r) {
   const items = o.items.map(i => `${i.qty}× ${esc(i.emoji)} ${esc(nm(i))}`).join('<br>');
   const when = new Date(o.created).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' });
-  const pk = o.pickup === 'asap' ? t('asap') : t('min', o.pickup);
+  const pk = o.pickup === 'asap' ? t('asap') : String(o.pickup).startsWith('at:') ? '🕝 ' + new Date(+o.pickup.slice(3)).toLocaleTimeString(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : t('min', o.pickup);
   let btns = '';
   if (r) { if (o.status === 'new') btns = `<button class="btn sm" onclick="setStatus(${o.id},'preparing')">${t('start')}</button> <button class="btn sm bad" onclick="setStatus(${o.id},'cancelled')">${t('cancel')}</button>`; else if (o.status === 'preparing') btns = `<button class="btn sm ok" onclick="setStatus(${o.id},'ready')">${t('markReady')}</button>`; else if (o.status === 'ready') btns = `<button class="btn sm ok" onclick="setStatus(${o.id},'collected')">${t('done')}</button>`; }
   else if (o.status === 'new') btns = `<button class="btn sm bad" onclick="cancelOrder(${o.id})">${t('cancel')}</button>`;
   const fresh = S.fresh && S.fresh.has(o.id) ? ' fresh' : '';
   const track = (!r && o.status !== 'cancelled') ? tracker(o) : '';
   const timer = (r && ['new', 'preparing'].includes(o.status)) ? `<span class="timer" data-since="${o.created}"></span>` : '';
-  return `<div class="card${fresh}"><div class="row"><b class="grow">${t('orderNo')}${o.id} ${r ? '· ' + esc(o.sname) : '· ' + esc(o.remoji) + ' ' + esc(rnm(o))}</b>${timer}<span class="st ${o.status}">${t(o.status)}</span></div>${track}
+  const press = (r && ['new', 'preparing'].includes(o.status)) ? `<span class="press" data-press="${etaTarget(o)}" style="display:none">🔥 ${t('press')}</span>` : '';
+  return `<div class="card${fresh}"><div class="row"><b class="grow">${t('orderNo')}${o.id} ${r ? '· ' + esc(o.sname) : '· ' + esc(o.remoji) + ' ' + esc(rnm(o))}</b>${timer}${press}<span class="st ${o.status}">${t(o.status)}</span></div>${track}
   <div style="margin:8px 0">${items}</div>${o.note ? `<div class="mut">📝 ${esc(o.note)}</div>` : ''}<div class="mut">${when} · ⏱ ${pk} · 💵</div><div class="row" style="margin-top:8px"><b class="price grow">${money(o.total)}</b>${btns}</div></div>`;
 }
 const PREP = 8; // estimated minutes
-function etaTarget(o) { const lead = o.pickup === 'asap' ? 0 : +o.pickup; return o.created + Math.max(PREP, lead) * 60000; }
+function etaTarget(o) { if (String(o.pickup).startsWith('at:')) return Math.max(o.created + PREP * 60000, +o.pickup.slice(3)); const lead = o.pickup === 'asap' ? 0 : +o.pickup; return o.created + Math.max(PREP, lead) * 60000; }
 function tracker(o) {
   const idx = ['new', 'preparing', 'ready', 'collected'].indexOf(o.status);
   const lab = [['🧾', 's_new'], ['👨‍🍳', 's_prep'], ['✅', 's_ready'], ['🎉', 's_done']];
@@ -105,7 +108,9 @@ function tracker(o) {
   return `<div class="steps">${lab.map(([e, k], i) => `<div class="s ${i < idx || o.status === 'collected' ? 'done' : ''} ${i === idx && o.status !== 'collected' ? 'cur done' : ''}"><i>${e}</i>${t(k)}</div>`).join('')}</div>${eta}`;
 }
 function tickUI() {
-  document.querySelectorAll('[data-eta]').forEach(el => { const ms = +el.dataset.eta - Date.now(); if (ms > 0) { const s = Math.ceil(ms / 1000); el.classList.remove('late'); el.textContent = '⏳ ' + t('eta') + ' ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); } else { el.classList.add('late'); el.textContent = '⏳ ' + t('etaLate'); } });
+  const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  document.querySelectorAll('[data-eta]').forEach(el => { const ms = +el.dataset.eta - Date.now(); if (ms > 0) { const s = Math.ceil(ms / 1000); el.classList.remove('late'); el.textContent = '⏳ ' + t('eta') + ' ' + fmt(s); } else { const s = Math.floor(-ms / 1000); el.classList.add('late'); el.textContent = '⏰ ' + t('lateBy') + ' ' + fmt(s); } });
+  document.querySelectorAll('[data-press]').forEach(el => { el.style.display = Date.now() > +el.dataset.press ? '' : 'none'; });
   document.querySelectorAll('[data-since]').forEach(el => { const s = Math.max(0, Math.floor((Date.now() - +el.dataset.since) / 1000)); el.textContent = '⏱ ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); el.className = 'timer' + (s > 600 ? ' hot' : s > 300 ? ' warn' : ''); });
 }
 setInterval(tickUI, 1000);
@@ -114,8 +119,16 @@ async function go(tab) { S.tab = tab; await refresh(); }
 async function openRest(id) { S.rest = S.restaurants.find(r => r.id === id); S.cart = {}; S.menu = await api('menu/' + id); render(); }
 function cartAdd(id, d) { const i = S.menu.find(x => x.id === id); const n = Math.max(0, Math.min(i.stock, (S.cart[id] || 0) + d)); if (n) S.cart[id] = n; else delete S.cart[id]; S.bumpId = id; render(); S.bumpId = null; document.querySelectorAll('.cartbar .btn').forEach(b => b.classList.add('bump')); }
 async function placeOrder() {
+  let pickup = S.pickup;
+  if (pickup === 'at') {
+    const mtm = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(S.pickupTime || '');
+    if (!mtm) { toast(t('needTime')); return; }
+    const d = new Date(); d.setHours(+mtm[1], +mtm[2], 0, 0);
+    if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
+    pickup = 'at:' + d.getTime();
+  }
   $('#placeBtn').disabled = true;
-  try { await api('orders', 'POST', { restaurant_id: S.rest.id, items: Object.entries(S.cart).map(([item_id, qty]) => ({ item_id: +item_id, qty })), pay: 'cash', pickup: S.pickup, note: S.note }); toast(t('placed')); confetti(); S.cart = {}; S.note = ''; S.tab = 'orders'; await refresh(); }
+  try { await api('orders', 'POST', { restaurant_id: S.rest.id, items: Object.entries(S.cart).map(([item_id, qty]) => ({ item_id: +item_id, qty })), pay: 'cash', pickup, note: S.note }); toast(t('placed')); confetti(); S.cart = {}; S.note = ''; S.pickup = 'asap'; S.pickupTime = ''; S.tab = 'orders'; await refresh(); }
   catch (e) { toast(e.data?.error === 'stock' ? t('stockErr') + (e.data.item || '') : t('invalid')); S.menu = await api('menu/' + S.rest.id); render(); }
 }
 async function cancelOrder(id) { try { await api(`orders/${id}/cancel`, 'POST'); } catch { toast(t('tooLate')); } refresh(); }
@@ -127,7 +140,7 @@ function restaurantView() {
   const newCount = S.orders.filter(o => o.status === 'new').length;
   if (S.tab === 'board') {
     const act = S.orders.filter(o => ['new', 'preparing', 'ready'].includes(o.status)), old = S.orders.filter(o => !['new', 'preparing', 'ready'].includes(o.status)).slice(0, 15);
-    v = `<div class="card row"><b class="grow">${esc(S.me.emoji)} ${esc(S.me.name)}</b><button class="pill" onclick="toggleOpen()">${S.me.open ? '🟢 ' + t('open') : '🔴 ' + t('shut')}</button></div><div class="chips"><div class="card ${newCount ? 'hl' : ''}"><b>${newCount}</b><span class="mut">${t('cNew')}</span></div><div class="card"><b>${S.orders.filter(o => o.status === 'preparing').length}</b><span class="mut">${t('cPrep')}</span></div><div class="card"><b>${S.orders.filter(o => o.status === 'ready').length}</b><span class="mut">${t('cReady')}</span></div></div><h2>${t('board')}</h2>` + (act.length ? act.map(o => orderCard(o, true)).join('') : `<div class="card mut">${t('empty')}</div>`) + (old.length ? `<h2>…</h2>` + old.map(o => orderCard(o, true)).join('') : '');
+    v = `<div class="card row"><b class="grow">${esc(S.me.emoji)} ${esc(lang === 'ar' ? S.me.name : (S.me.name_en || S.me.name))}</b><button class="pill" onclick="toggleOpen()">${S.me.open ? '🟢 ' + t('open') : '🔴 ' + t('shut')}</button></div><div class="chips"><div class="card ${newCount ? 'hl' : ''}"><b>${newCount}</b><span class="mut">${t('cNew')}</span></div><div class="card"><b>${S.orders.filter(o => o.status === 'preparing').length}</b><span class="mut">${t('cPrep')}</span></div><div class="card"><b>${S.orders.filter(o => o.status === 'ready').length}</b><span class="mut">${t('cReady')}</span></div></div><h2>${t('board')}</h2>` + (act.length ? act.map(o => orderCard(o, true)).join('') : `<div class="card mut">${t('empty')}</div>`) + (old.length ? `<h2>…</h2>` + old.map(o => orderCard(o, true)).join('') : '');
   } else if (S.tab === 'income') {
     const p = S.income; if (p) { const mx = Math.max(1, ...p.days.map(d => d.s)); v = `<h2>${t('income')}</h2><div class="stat"><div class="card"><b>${money(p.today)}</b><span class="mut">${t('today')} · ${p.todayCount} ${t('cnt')}</span></div><div class="card"><b>${money(p.total)}</b><span class="mut">${t('allTime')} · ${p.count} ${t('cnt')}</span></div></div>
       <h2>${t('last7')}</h2><div class="card"><div class="bars">${p.days.map(d => `<div><i style="height:${Math.round(d.s / mx * 80)}px"></i>${new Date(d.t).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'short' })}</div>`).join('')}</div></div>
