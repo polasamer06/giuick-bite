@@ -96,7 +96,7 @@ async function api(req, res, url) {
   if (p.endsWith('/logout')) { const t = cookies(req)['sid_' + role]; if (t) db.prepare('DELETE FROM sessions WHERE token=?').run(t); return send(res, 200, { ok: true }, { 'Set-Cookie': `sid_${role}=; Path=/; Max-Age=0` }); }
   const me = auth(req, role); if (!me) return fail(res, 401, 'auth');
   const sub = p.slice(7);
-  if (sub === 'me') return send(res, 200, { id: me.id, name: me.name, name_en: me.name_en, username: me.username, emoji: me.emoji });
+  if (sub === 'me') return send(res, 200, { id: me.id, name: me.name, name_en: me.name_en, username: me.username, emoji: me.emoji, open: me.open });
   if (sub === 'events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' }); res.write('retry: 3000\n\n');
     const c = { res, role, uid: me.id }; clients.add(c); const ka = setInterval(() => res.write(': ka\n\n'), 25000);
@@ -128,7 +128,8 @@ async function api(req, res, url) {
           if (it.stock < q) { const e = new Error('stock'); e.item = it.name; throw e; }
           db.prepare('UPDATE items SET stock=stock-? WHERE id=?').run(q, it.id); total += q * it.price; prepared.push([it, q]);
         }
-        const pickup = ['asap', '5', '10', '15'].includes(String(b.pickup)) ? String(b.pickup) : 'asap';
+        const pkx = String(b.pickup); const pts = pkx.startsWith('at:') ? +pkx.slice(3) : 0;
+        const pickup = ['asap', '5', '10', '15'].includes(pkx) ? pkx : (pts && Math.abs(pts - now()) < 2 * 86400000 ? 'at:' + Math.round(pts) : 'asap');
         const id = db.prepare('INSERT INTO orders(student_id,restaurant_id,status,total,pay,pickup,note,created,updated) VALUES(?,?,?,?,?,?,?,?,?)').run(me.id, rid, 'new', total, 'cash', pickup, String(b.note || '').slice(0, 200), now(), now()).lastInsertRowid;
         for (const [it, q] of prepared) db.prepare('INSERT INTO order_items(order_id,item_id,name,name_en,emoji,qty,price) VALUES(?,?,?,?,?,?,?)').run(id, it.id, it.name, it.name_en, it.emoji, q, it.price);
         db.exec('COMMIT'); created = db.prepare('SELECT * FROM orders WHERE id=?').get(id);
